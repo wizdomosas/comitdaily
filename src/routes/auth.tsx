@@ -88,10 +88,6 @@ function popPendingInviteToken(): string | null {
     return null;
   }
 }
-      </div>
-    </div>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Background                                                                */

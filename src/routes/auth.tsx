@@ -41,10 +41,18 @@ function AuthPage() {
       .eq("id", userData.user.id)
       .maybeSingle();
     if (profile?.name) {
-      navigate({ to: "/home" });
+      const pending = popPendingInviteToken();
+      if (pending) navigate({ to: "/invite/$token", params: { token: pending } });
+      else navigate({ to: "/home" });
     } else {
       setScreen("profile");
     }
+  }
+
+  function handleProfileDone() {
+    const pending = popPendingInviteToken();
+    if (pending) navigate({ to: "/invite/$token", params: { token: pending } });
+    else navigate({ to: "/onboarding" });
   }
 
   return (
@@ -65,12 +73,20 @@ function AuthPage() {
             onAuthed={handleAuthed}
           />
         )}
-        {screen === "profile" && (
-          <ProfileStep onDone={() => navigate({ to: "/onboarding" })} />
-        )}
+        {screen === "profile" && <ProfileStep onDone={handleProfileDone} />}
       </div>
     </div>
   );
+}
+
+function popPendingInviteToken(): string | null {
+  try {
+    const t = localStorage.getItem("pending_invite_token");
+    if (t) localStorage.removeItem("pending_invite_token");
+    return t;
+  } catch {
+    return null;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

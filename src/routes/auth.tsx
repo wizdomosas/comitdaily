@@ -41,10 +41,18 @@ function AuthPage() {
       .eq("id", userData.user.id)
       .maybeSingle();
     if (profile?.name) {
-      navigate({ to: "/home" });
+      const pending = popPendingInviteToken();
+      if (pending) navigate({ to: "/invite/$token", params: { token: pending } });
+      else navigate({ to: "/home" });
     } else {
       setScreen("profile");
     }
+  }
+
+  function handleProfileDone() {
+    const pending = popPendingInviteToken();
+    if (pending) navigate({ to: "/invite/$token", params: { token: pending } });
+    else navigate({ to: "/onboarding" });
   }
 
   return (

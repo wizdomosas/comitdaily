@@ -73,9 +73,21 @@ function AuthPage() {
             onAuthed={handleAuthed}
           />
         )}
-        {screen === "profile" && (
-          <ProfileStep onDone={() => navigate({ to: "/onboarding" })} />
-        )}
+        {screen === "profile" && <ProfileStep onDone={handleProfileDone} />}
+      </div>
+    </div>
+  );
+}
+
+function popPendingInviteToken(): string | null {
+  try {
+    const t = localStorage.getItem("pending_invite_token");
+    if (t) localStorage.removeItem("pending_invite_token");
+    return t;
+  } catch {
+    return null;
+  }
+}
       </div>
     </div>
   );

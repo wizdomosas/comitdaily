@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
@@ -7,7 +7,6 @@ export const Route = createFileRoute("/auth")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (data.user) {
-      // If profile name is set, send home; otherwise let the profile step handle it.
       const { data: profile } = await supabase
         .from("profiles")
         .select("name")
@@ -25,27 +24,15 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Screen = "welcome" | "phone" | "otp" | "profile";
-
-const COUNTRIES: { code: string; dial: string; flag: string; name: string }[] = [
-  { code: "NG", dial: "+234", flag: "🇳🇬", name: "Nigeria" },
-  { code: "US", dial: "+1", flag: "🇺🇸", name: "United States" },
-  { code: "GB", dial: "+44", flag: "🇬🇧", name: "United Kingdom" },
-  { code: "KE", dial: "+254", flag: "🇰🇪", name: "Kenya" },
-  { code: "GH", dial: "+233", flag: "🇬🇭", name: "Ghana" },
-  { code: "ZA", dial: "+27", flag: "🇿🇦", name: "South Africa" },
-  { code: "CA", dial: "+1", flag: "🇨🇦", name: "Canada" },
-  { code: "IN", dial: "+91", flag: "🇮🇳", name: "India" },
-];
+type Screen = "welcome" | "auth" | "profile";
+type Mode = "signup" | "signin";
 
 function AuthPage() {
   const navigate = useNavigate();
   const [screen, setScreen] = useState<Screen>("welcome");
-  const [country, setCountry] = useState(COUNTRIES[0]);
-  const [phone, setPhone] = useState("");
-  const fullPhone = `${country.dial}${phone.replace(/\D/g, "")}`;
+  const [mode, setMode] = useState<Mode>("signup");
 
-  async function handleVerified() {
+  async function handleAuthed() {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return;
     const { data: profile } = await supabase
@@ -65,24 +52,17 @@ function AuthPage() {
       <BackgroundPattern />
       <div className="relative z-10 mx-auto w-full max-w-md min-h-screen flex flex-col">
         {screen === "welcome" && (
-          <Welcome onStart={() => setScreen("phone")} onSignIn={() => setScreen("phone")} />
-        )}
-        {screen === "phone" && (
-          <PhoneStep
-            country={country}
-            setCountry={setCountry}
-            phone={phone}
-            setPhone={setPhone}
-            onBack={() => setScreen("welcome")}
-            onSent={() => setScreen("otp")}
-            fullPhone={fullPhone}
+          <Welcome
+            onStart={() => { setMode("signup"); setScreen("auth"); }}
+            onSignIn={() => { setMode("signin"); setScreen("auth"); }}
           />
         )}
-        {screen === "otp" && (
-          <OtpStep
-            fullPhone={fullPhone}
-            onBack={() => setScreen("phone")}
-            onVerified={handleVerified}
+        {screen === "auth" && (
+          <AuthStep
+            mode={mode}
+            setMode={setMode}
+            onBack={() => setScreen("welcome")}
+            onAuthed={handleAuthed}
           />
         )}
         {screen === "profile" && (
@@ -112,10 +92,6 @@ function BackgroundPattern() {
     />
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Screen transition wrapper                                                 */
-/* -------------------------------------------------------------------------- */
 
 function Screen({ children }: { children: React.ReactNode }) {
   return <div className="flex-1 flex flex-col animate-fade-in">{children}</div>;
@@ -157,38 +133,39 @@ function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => v
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Phone entry                                                               */
+/*  Email + Password                                                          */
 /* -------------------------------------------------------------------------- */
 
-function PhoneStep({
-  country, setCountry, phone, setPhone, onBack, onSent, fullPhone,
+function AuthStep({
+  mode, setMode, onBack, onAuthed,
 }: {
-  country: typeof COUNTRIES[number];
-  setCountry: (c: typeof COUNTRIES[number]) => void;
-  phone: string;
-  setPhone: (v: string) => void;
+  mode: Mode;
+  setMode: (m: Mode) => void;
   onBack: () => void;
-  onSent: () => void;
-  fullPhone: string;
+  onAuthed: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function send() {
+  async function submit() {
     setError(null);
-    if (phone.replace(/\D/g, "").length < 6) {
-      setError("Enter a valid phone number");
+    if (!email.trim() || password.length < 6) {
+      setError("Enter your email and a password of at least 6 characters.");
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
+    const fn = mode === "signup"
+      ? supabase.auth.signUp({ email: email.trim(), password })
+      : supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await fn;
     setLoading(false);
     if (error) {
       setError(error.message);
       return;
     }
-    onSent();
+    onAuthed();
   }
 
   return (
@@ -196,189 +173,65 @@ function PhoneStep({
       <Header onBack={onBack} />
       <div className="px-6 flex-1">
         <h1 className="text-[28px] font-semibold tracking-tight text-foreground leading-tight">
-          What's your number?
+          {mode === "signup" ? "Create your account" : "Welcome back"}
         </h1>
         <p className="mt-3 text-[15px] text-muted-foreground">
-          We'll send you a one-time code.
+          {mode === "signup"
+            ? "Use your email to get started."
+            : "Sign in to keep your streak going."}
         </p>
 
-        <div className="mt-10">
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              className="flex items-center gap-2 rounded-xl bg-card border border-border px-4 py-4 text-[15px] hover:border-foreground/30 transition"
-            >
-              <span className="text-xl leading-none">{country.flag}</span>
-              <span className="font-medium">{country.dial}</span>
-              <span className="text-muted-foreground">▾</span>
-            </button>
-            <input
-              type="tel"
-              inputMode="numeric"
-              autoFocus
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="803 123 4567"
-              className="flex-1 rounded-xl bg-card border border-border px-5 py-4 text-[15px] focus:outline-none focus:border-accent focus:ring-amber transition"
-            />
-          </div>
+        <div className="mt-10 space-y-4">
+          <input
+            type="email"
+            inputMode="email"
+            autoFocus
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-xl bg-card border border-border px-5 py-4 text-[15px] focus:outline-none focus:border-accent focus:ring-amber transition"
+          />
+          <input
+            type="password"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") void submit(); }}
+            placeholder="Password"
+            className="w-full rounded-xl bg-card border border-border px-5 py-4 text-[15px] focus:outline-none focus:border-accent focus:ring-amber transition"
+          />
 
-          {open && (
-            <div className="mt-3 rounded-xl bg-card border border-border max-h-64 overflow-y-auto animate-fade-in">
-              {COUNTRIES.map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  onClick={() => { setCountry(c); setOpen(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-muted transition"
-                >
-                  <span className="text-xl">{c.flag}</span>
-                  <span className="flex-1">{c.name}</span>
-                  <span className="text-muted-foreground">{c.dial}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {error && <p className="mt-4 text-sm text-miss">{error}</p>}
+          {error && <p className="text-sm text-miss">{error}</p>}
         </div>
+
+        <p className="mt-6 text-sm text-muted-foreground text-center">
+          {mode === "signup" ? (
+            <>
+              Already have an account?{" "}
+              <button onClick={() => setMode("signin")} className="text-foreground font-medium underline-offset-4 hover:underline">
+                Sign in
+              </button>
+            </>
+          ) : (
+            <>
+              New to Commit?{" "}
+              <button onClick={() => setMode("signup")} className="text-foreground font-medium underline-offset-4 hover:underline">
+                Create an account
+              </button>
+            </>
+          )}
+        </p>
       </div>
 
       <div className="px-6 pb-10 pt-4">
         <button
-          onClick={send}
+          onClick={submit}
           disabled={loading}
           className="w-full rounded-full bg-primary text-primary-foreground py-4 text-[16px] font-semibold hover:opacity-95 transition disabled:opacity-60"
         >
-          {loading ? "Sending…" : "Send Code"}
+          {loading ? "One moment…" : mode === "signup" ? "Continue" : "Sign in"}
         </button>
-      </div>
-    </Screen>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  OTP                                                                       */
-/* -------------------------------------------------------------------------- */
-
-function OtpStep({
-  fullPhone, onBack, onVerified,
-}: { fullPhone: string; onBack: () => void; onVerified: () => void }) {
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [countdown, setCountdown] = useState(60);
-  const [resending, setResending] = useState(false);
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
-
-  useEffect(() => {
-    refs.current[0]?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(t);
-  }, [countdown]);
-
-  function setDigit(i: number, v: string) {
-    const clean = v.replace(/\D/g, "").slice(-1);
-    const next = [...digits];
-    next[i] = clean;
-    setDigits(next);
-    if (clean && i < 5) refs.current[i + 1]?.focus();
-    if (next.every((d) => d !== "") && next.join("").length === 6) {
-      void verify(next.join(""));
-    }
-  }
-
-  function handleKey(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
-  }
-
-  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
-    const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!text) return;
-    e.preventDefault();
-    const next = text.split("").concat(Array(6).fill("")).slice(0, 6);
-    setDigits(next);
-    const target = Math.min(text.length, 5);
-    refs.current[target]?.focus();
-    if (text.length === 6) void verify(text);
-  }
-
-  async function verify(token: string) {
-    setLoading(true);
-    setError(null);
-    const { error } = await supabase.auth.verifyOtp({ phone: fullPhone, token, type: "sms" });
-    setLoading(false);
-    if (error) {
-      setError(error.message);
-      setDigits(Array(6).fill(""));
-      refs.current[0]?.focus();
-      return;
-    }
-    onVerified();
-  }
-
-  async function resend() {
-    if (countdown > 0) return;
-    setResending(true);
-    setError(null);
-    const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
-    setResending(false);
-    if (error) {
-      setError(error.message);
-      return;
-    }
-    setCountdown(60);
-  }
-
-  return (
-    <Screen>
-      <Header onBack={onBack} />
-      <div className="px-6 flex-1">
-        <h1 className="text-[28px] font-semibold tracking-tight text-foreground leading-tight">
-          Enter your code
-        </h1>
-        <p className="mt-3 text-[15px] text-muted-foreground">
-          Sent to <span className="text-foreground font-medium">{fullPhone}</span>
-        </p>
-
-        <div className="mt-10 flex justify-between gap-2">
-          {digits.map((d, i) => (
-            <input
-              key={i}
-              ref={(el) => { refs.current[i] = el; }}
-              value={d}
-              onChange={(e) => setDigit(i, e.target.value)}
-              onKeyDown={(e) => handleKey(i, e)}
-              onPaste={handlePaste}
-              inputMode="numeric"
-              maxLength={1}
-              className="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-semibold rounded-xl bg-card border border-border focus:outline-none focus:border-accent focus:ring-amber transition"
-            />
-          ))}
-        </div>
-
-        {error && <p className="mt-5 text-sm text-miss">{error}</p>}
-        {loading && <p className="mt-5 text-sm text-muted-foreground">Verifying…</p>}
-
-        <div className="mt-8 text-sm text-muted-foreground text-center">
-          {countdown > 0 ? (
-            <>Resend code in {countdown}s</>
-          ) : (
-            <button
-              type="button"
-              onClick={resend}
-              disabled={resending}
-              className="text-foreground font-medium underline-offset-4 hover:underline disabled:opacity-60"
-            >
-              {resending ? "Sending…" : "Resend code"}
-            </button>
-          )}
-        </div>
       </div>
     </Screen>
   );
@@ -461,7 +314,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Shared header (back arrow)                                                */
+/*  Shared header                                                             */
 /* -------------------------------------------------------------------------- */
 
 function Header({ onBack }: { onBack: () => void }) {

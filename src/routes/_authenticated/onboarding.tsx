@@ -63,24 +63,15 @@ function OnboardingPage() {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) throw new Error("Not signed in");
 
-      const payload =
-        partner === "human"
-          ? {
-              category,
-              commitment_type: type.id,
-              target_label: target,
-              created_by: userData.user.id,
-              status: "pending_partner",
-            }
-          : {
-              category,
-              commitment_type: type.id,
-              target_label: target,
-              created_by: userData.user.id,
-              status: "active",
-              partner_id: null,
-              started_at: new Date().toISOString(),
-            };
+      const payload = {
+        category,
+        commitment_type: type.id,
+        target_label: target,
+        created_by: userData.user.id,
+        status: partner === "human" ? "pending_partner" : "active",
+        partner_id: null as string | null,
+        started_at: partner === "ai" ? new Date().toISOString() : null,
+      };
 
       const { data, error } = await supabase
         .from("commitments")

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
+import { CheckinSheet } from "@/components/CheckinFlow";
 import { performCheckin, sendReaction } from "@/lib/home.functions";
 
 export const Route = createFileRoute("/_authenticated/home")({

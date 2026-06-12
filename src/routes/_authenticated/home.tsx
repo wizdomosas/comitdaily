@@ -192,6 +192,7 @@ function HomeContent({ data }: { data: HomeData }) {
   const qc = useQueryClient();
   const checkInFn = useServerFn(performCheckin);
   const reactFn = useServerFn(sendReaction);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const c = data.commitment!;
   const userId = data.user.id;
@@ -218,6 +219,8 @@ function HomeContent({ data }: { data: HomeData }) {
     mutationFn: reactFn,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["home"] }),
   });
+
+  const openSheet = () => setSheetOpen(true);
 
   let state: 1 | 2 | 3 | 4 | 5 | 6 = 1;
   if (isPending) state = 5;

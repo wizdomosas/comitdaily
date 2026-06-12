@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
-import { performCheckin, sendReaction } from "@/lib/home.functions";
+import { CheckinSheet } from "@/components/CheckinFlow";
+import { sendReaction } from "@/lib/home.functions";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({ meta: [{ title: "Home — Commit" }] }),
@@ -189,8 +190,9 @@ type HomeData = NonNullable<ReturnType<typeof useHomeData>["data"]>;
 function HomeContent({ data }: { data: HomeData }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const checkInFn = useServerFn(performCheckin);
+  // checkInFn removed — handled in CheckinSheet
   const reactFn = useServerFn(sendReaction);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const c = data.commitment!;
   const userId = data.user.id;
@@ -209,14 +211,14 @@ function HomeContent({ data }: { data: HomeData }) {
   const partnerDone = isAiPartner ? aiCheckedIn : !!partnerCheckin;
   const meDone = !!meCheckin;
 
-  const checkInMut = useMutation({
-    mutationFn: checkInFn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["home"] }),
-  });
+  // check-in handled via CheckinSheet
+
   const reactMut = useMutation({
     mutationFn: reactFn,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["home"] }),
   });
+
+  const openSheet = () => setSheetOpen(true);
 
   let state: 1 | 2 | 3 | 4 | 5 | 6 = 1;
   if (isPending) state = 5;
@@ -256,9 +258,8 @@ function HomeContent({ data }: { data: HomeData }) {
             label={commitmentLabel}
             target={c.target_label}
             isAiPartner={false}
-            loading={checkInMut.isPending}
-            error={checkInMut.error?.message}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
           />
         )}
         {state === 2 && (
@@ -277,8 +278,8 @@ function HomeContent({ data }: { data: HomeData }) {
             partnerName={data.partner?.name?.trim() || "Your partner"}
             label={commitmentLabel}
             target={c.target_label}
-            loading={checkInMut.isPending}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
           />
         )}
         {state === 4 && (
@@ -301,9 +302,8 @@ function HomeContent({ data }: { data: HomeData }) {
             label={commitmentLabel}
             target={c.target_label}
             isAiPartner
-            loading={checkInMut.isPending}
-            error={checkInMut.error?.message}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
             meDone={meDone}
             aiDone={aiCheckedIn}
           />
@@ -325,6 +325,8 @@ function HomeContent({ data }: { data: HomeData }) {
           />
         </>
       )}
+
+      <CheckinSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
     </div>
   );
 }

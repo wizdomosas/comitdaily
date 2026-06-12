@@ -363,7 +363,7 @@ function StreakDisplay({
   return (
     <section className="mt-6 text-center">
       <p
-        className={`text-foreground tabular-nums leading-none ${celebrate ? "animate-pulse-soft" : ""}`}
+        className={`text-foreground tabular-nums leading-none ${celebrate ? "animate-pulse" : ""}`}
         style={{ fontSize: 80, fontWeight: 800, letterSpacing: "-0.04em" }}
       >
         {streak}
@@ -410,7 +410,7 @@ function StatusDot({ done }: { done: boolean }) {
   return (
     <div
       className={`absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border-2 border-background flex items-center justify-center ${
-        done ? "bg-hit" : "bg-card border-border"
+        done ? "bg-success" : "bg-card border-border"
       }`}
       style={done ? {} : { backgroundColor: "var(--color-background)" }}
     >
@@ -515,8 +515,8 @@ function NeitherCard({
         </button>
       )}
       {meDone && (
-        <div className="mt-6 flex items-center gap-3 rounded-[12px] bg-hit/10 px-4 py-3">
-          <div className="h-8 w-8 rounded-full bg-hit flex items-center justify-center">
+        <div className="mt-6 flex items-center gap-3 rounded-[12px] bg-success/10 px-4 py-3">
+          <div className="h-8 w-8 rounded-full bg-success flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12l5 5L20 7" />
             </svg>
@@ -535,7 +535,7 @@ function YouDoneCard({
   return (
     <CardWrap>
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-hit flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full bg-success flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>
@@ -569,7 +569,7 @@ function PartnerDoneCard({
   return (
     <CardWrap>
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-hit flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full bg-success flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>
@@ -598,12 +598,12 @@ function BothDoneCard({ label, target }: { label: string; target: string }) {
   return (
     <CardWrap>
       <div className="flex items-center justify-center gap-3">
-        <div className="h-9 w-9 rounded-full bg-hit flex items-center justify-center">
+        <div className="h-9 w-9 rounded-full bg-success flex items-center justify-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>
         </div>
-        <div className="h-9 w-9 rounded-full bg-hit flex items-center justify-center">
+        <div className="h-9 w-9 rounded-full bg-success flex items-center justify-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>

@@ -140,3 +140,84 @@ export const sendReaction = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export const missedCheckin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => checkinSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: commitment, error: cErr } = await supabase
+      .from("commitments")
+      .select("id, created_by, partner_id, status")
+      .eq("id", data.commitmentId)
+      .maybeSingle();
+    if (cErr) throw new Error(cErr.message);
+    if (!commitment) throw new Error("Commitment not found");
+    if (commitment.created_by !== userId && commitment.partner_id !== userId) {
+      throw new Error("Not a member of this commitment");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: streak } = await supabaseAdmin
+      .from("streaks")
+      .select("id, current_streak, longest_streak, grace_days_used_this_month, last_updated")
+      .eq("commitment_id", data.commitmentId)
+      .maybeSingle();
+
+    const used = streak?.grace_days_used_this_month ?? 0;
+    const current = streak?.current_streak ?? 0;
+    const today = todayLocal();
+
+    if (used < 2) {
+      if (streak) {
+        await supabaseAdmin
+          .from("streaks")
+          .update({ grace_days_used_this_month: used + 1 })
+          .eq("id", streak.id);
+      } else {
+        await supabaseAdmin.from("streaks").insert({
+          commitment_id: data.commitmentId,
+          current_streak: 0,
+          longest_streak: 0,
+          grace_days_used_this_month: 1,
+          last_updated: today,
+        });
+      }
+      await supabaseAdmin.from("activity_feed").insert({
+        commitment_id: data.commitmentId,
+        user_id: userId,
+        event_type: "grace_day_used",
+        message: "Grace day used. Streak protected.",
+      });
+      return {
+        ok: true as const,
+        graceUsed: true,
+        graceRemaining: Math.max(0, 2 - (used + 1)),
+        currentStreak: current,
+        previousStreak: current,
+      };
+    }
+
+    if (streak) {
+      await supabaseAdmin
+        .from("streaks")
+        .update({ current_streak: 0, last_updated: today })
+        .eq("id", streak.id);
+    }
+    await supabaseAdmin.from("activity_feed").insert({
+      commitment_id: data.commitmentId,
+      user_id: userId,
+      event_type: "streak_broke",
+      message: `Streak ended at ${current} day${current === 1 ? "" : "s"}.`,
+    });
+
+    return {
+      ok: true as const,
+      graceUsed: false,
+      graceRemaining: 0,
+      currentStreak: 0,
+      previousStreak: current,
+    };
+  });

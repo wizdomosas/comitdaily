@@ -1,0 +1,142 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+const checkinSchema = z.object({ commitmentId: z.string().uuid() });
+const reactionSchema = z.object({
+  checkinId: z.string().uuid(),
+  reactionType: z.enum(["heart", "fire", "clap", "muscle"]),
+});
+
+function todayLocal(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function yesterdayLocal(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export const performCheckin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => checkinSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const today = todayLocal();
+
+    // Verify membership
+    const { data: commitment, error: cErr } = await supabase
+      .from("commitments")
+      .select("id, created_by, partner_id, status, commitment_type")
+      .eq("id", data.commitmentId)
+      .maybeSingle();
+    if (cErr) throw new Error(cErr.message);
+    if (!commitment) throw new Error("Commitment not found");
+    if (commitment.status !== "active") throw new Error("Commitment is not active");
+    if (commitment.created_by !== userId && commitment.partner_id !== userId) {
+      throw new Error("Not a member of this commitment");
+    }
+
+    // Already checked in?
+    const { data: existing } = await supabase
+      .from("checkins")
+      .select("id")
+      .eq("commitment_id", data.commitmentId)
+      .eq("user_id", userId)
+      .eq("date", today)
+      .maybeSingle();
+
+    if (existing) return { ok: true as const, alreadyDone: true };
+
+    const { error: insErr } = await supabase.from("checkins").insert({
+      commitment_id: data.commitmentId,
+      user_id: userId,
+      date: today,
+    });
+    if (insErr) throw new Error(insErr.message);
+
+    // Activity feed
+    await supabase.from("activity_feed").insert({
+      commitment_id: data.commitmentId,
+      user_id: userId,
+      event_type: "checkin",
+      message: "Checked in for today.",
+    });
+
+    // Streak update — use admin to upsert
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Find today's checkins for both members
+    const { data: todays } = await supabaseAdmin
+      .from("checkins")
+      .select("user_id")
+      .eq("commitment_id", data.commitmentId)
+      .eq("date", today);
+    const userIds = new Set((todays ?? []).map((r) => r.user_id));
+
+    const members = [commitment.created_by, commitment.partner_id].filter(Boolean) as string[];
+    const bothCheckedIn = members.length === 2 && members.every((id) => userIds.has(id));
+
+    if (bothCheckedIn) {
+      const { data: streak } = await supabaseAdmin
+        .from("streaks")
+        .select("id, current_streak, longest_streak, last_updated")
+        .eq("commitment_id", data.commitmentId)
+        .maybeSingle();
+
+      const yest = yesterdayLocal();
+      const continued = streak?.last_updated === yest;
+      const newCurrent = (continued ? streak.current_streak : 0) + 1;
+      const longest = Math.max(streak?.longest_streak ?? 0, newCurrent);
+
+      if (streak) {
+        await supabaseAdmin
+          .from("streaks")
+          .update({
+            current_streak: newCurrent,
+            longest_streak: longest,
+            last_updated: today,
+          })
+          .eq("id", streak.id);
+      } else {
+        await supabaseAdmin.from("streaks").insert({
+          commitment_id: data.commitmentId,
+          current_streak: newCurrent,
+          longest_streak: longest,
+          last_updated: today,
+          grace_days_used_this_month: 0,
+        });
+      }
+
+      await supabaseAdmin.from("activity_feed").insert({
+        commitment_id: data.commitmentId,
+        user_id: userId,
+        event_type: "streak_extended",
+        message: `Streak extended to ${newCurrent} day${newCurrent === 1 ? "" : "s"}.`,
+      });
+    }
+
+    return { ok: true as const, alreadyDone: false, bothCheckedIn };
+  });
+
+export const sendReaction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => reactionSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase.from("reactions").insert({
+      checkin_id: data.checkinId,
+      from_user_id: userId,
+      reaction_type: data.reactionType,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });

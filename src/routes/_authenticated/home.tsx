@@ -211,10 +211,8 @@ function HomeContent({ data }: { data: HomeData }) {
   const partnerDone = isAiPartner ? aiCheckedIn : !!partnerCheckin;
   const meDone = !!meCheckin;
 
-  const checkInMut = useMutation({
-    mutationFn: checkInFn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["home"] }),
-  });
+  // check-in handled via CheckinSheet
+
   const reactMut = useMutation({
     mutationFn: reactFn,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["home"] }),

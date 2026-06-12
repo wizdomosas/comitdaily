@@ -260,9 +260,8 @@ function HomeContent({ data }: { data: HomeData }) {
             label={commitmentLabel}
             target={c.target_label}
             isAiPartner={false}
-            loading={checkInMut.isPending}
-            error={checkInMut.error?.message}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
           />
         )}
         {state === 2 && (
@@ -281,8 +280,8 @@ function HomeContent({ data }: { data: HomeData }) {
             partnerName={data.partner?.name?.trim() || "Your partner"}
             label={commitmentLabel}
             target={c.target_label}
-            loading={checkInMut.isPending}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
           />
         )}
         {state === 4 && (
@@ -305,9 +304,8 @@ function HomeContent({ data }: { data: HomeData }) {
             label={commitmentLabel}
             target={c.target_label}
             isAiPartner
-            loading={checkInMut.isPending}
-            error={checkInMut.error?.message}
-            onCheckIn={() => checkInMut.mutate({ data: { commitmentId: c.id } })}
+            loading={false}
+            onCheckIn={openSheet}
             meDone={meDone}
             aiDone={aiCheckedIn}
           />
@@ -329,6 +327,8 @@ function HomeContent({ data }: { data: HomeData }) {
           />
         </>
       )}
+
+      <CheckinSheet open={sheetOpen} onClose={() => setSheetOpen(false)} />
     </div>
   );
 }

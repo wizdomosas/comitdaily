@@ -190,7 +190,7 @@ type HomeData = NonNullable<ReturnType<typeof useHomeData>["data"]>;
 function HomeContent({ data }: { data: HomeData }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const checkInFn = useServerFn(performCheckin);
+  // checkInFn removed — handled in CheckinSheet
   const reactFn = useServerFn(sendReaction);
   const [sheetOpen, setSheetOpen] = useState(false);
 

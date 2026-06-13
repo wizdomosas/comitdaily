@@ -413,6 +413,8 @@ function CelebrateScreen({
   partnerName,
   partnerDone,
   partnerCheckinId,
+  aiActive,
+  commitmentId,
   onReact,
   reactSent,
   onClose,
@@ -423,6 +425,8 @@ function CelebrateScreen({
   partnerName: string;
   partnerDone: boolean;
   partnerCheckinId: string | null;
+  aiActive: boolean;
+  commitmentId: string;
   onReact: (t: "heart" | "fire" | "clap" | "muscle") => void;
   reactSent: boolean;
   onClose: () => void;

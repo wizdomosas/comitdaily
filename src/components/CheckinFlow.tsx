@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { performCheckin, missedCheckin, sendReaction } from "@/lib/home.functions";
+import { AiResponseBubble } from "@/components/AiPartner";
 
 const COMMITMENT_LABEL: Record<string, string> = {
   walk_daily: "Walk Daily",
@@ -45,6 +46,7 @@ type FlowData = {
   commitmentId: string;
   commitmentType: string;
   targetLabel: string;
+  aiActive: boolean;
   partner: Profile | null;
   partnerCheckinId: string | null;
   partnerDoneToday: boolean;
@@ -62,7 +64,7 @@ function useFlowData() {
 
       const { data: commitment } = await supabase
         .from("commitments")
-        .select("id, commitment_type, target_label, created_by, partner_id, status")
+        .select("id, commitment_type, target_label, created_by, partner_id, status, ai_partner_active")
         .or(`created_by.eq.${user.id},partner_id.eq.${user.id}`)
         .eq("status", "active")
         .order("created_at", { ascending: false })
@@ -107,6 +109,7 @@ function useFlowData() {
         commitmentId: commitment.id,
         commitmentType: commitment.commitment_type,
         targetLabel: commitment.target_label,
+        aiActive: !!(commitment as { ai_partner_active?: boolean }).ai_partner_active,
         partner,
         partnerCheckinId,
         partnerDoneToday: !!partnerCheckinId,
@@ -226,6 +229,8 @@ export function CheckinFlow({
           partnerName={partnerName}
           partnerDone={data.partnerDoneToday}
           partnerCheckinId={data.partnerCheckinId}
+          aiActive={data.aiActive}
+          commitmentId={data.commitmentId}
           onReact={(type) => {
             if (data.partnerCheckinId) {
               reactMut.mutate({
@@ -409,6 +414,8 @@ function CelebrateScreen({
   partnerName,
   partnerDone,
   partnerCheckinId,
+  aiActive,
+  commitmentId,
   onReact,
   reactSent,
   onClose,
@@ -419,6 +426,8 @@ function CelebrateScreen({
   partnerName: string;
   partnerDone: boolean;
   partnerCheckinId: string | null;
+  aiActive: boolean;
+  commitmentId: string;
   onReact: (t: "heart" | "fire" | "clap" | "muscle") => void;
   reactSent: boolean;
   onClose: () => void;
@@ -498,6 +507,13 @@ function CelebrateScreen({
           </div>
         )}
       </div>
+
+      {aiActive ? (
+        <div className="mt-6">
+          <AiResponseBubble commitmentId={commitmentId} />
+        </div>
+      ) : null}
+
 
       <div className="mt-12 text-center">
         <button

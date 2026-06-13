@@ -56,6 +56,48 @@ export type Database = {
           },
         ]
       }
+      ai_messages: {
+        Row: {
+          commitment_id: string
+          created_at: string
+          id: string
+          message: string
+          message_type: string
+          user_id: string | null
+        }
+        Insert: {
+          commitment_id: string
+          created_at?: string
+          id?: string
+          message: string
+          message_type: string
+          user_id?: string | null
+        }
+        Update: {
+          commitment_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          message_type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_commitment_id_fkey"
+            columns: ["commitment_id"]
+            isOneToOne: false
+            referencedRelation: "commitments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           checked_in_at: string
@@ -97,6 +139,8 @@ export type Database = {
       }
       commitments: {
         Row: {
+          ai_partner_active: boolean
+          ai_partner_mode: string | null
           category: string
           commitment_type: string
           created_at: string
@@ -109,6 +153,8 @@ export type Database = {
           target_label: string
         }
         Insert: {
+          ai_partner_active?: boolean
+          ai_partner_mode?: string | null
           category: string
           commitment_type: string
           created_at?: string
@@ -121,6 +167,8 @@ export type Database = {
           target_label: string
         }
         Update: {
+          ai_partner_active?: boolean
+          ai_partner_mode?: string | null
           category?: string
           commitment_type?: string
           created_at?: string

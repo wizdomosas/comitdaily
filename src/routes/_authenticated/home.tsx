@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { CheckinSheet } from "@/components/CheckinFlow";
+import { DailyAiCard, AiBridgeBanner } from "@/components/AiPartner";
 import { sendReaction } from "@/lib/home.functions";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -234,9 +235,24 @@ function HomeContent({ data }: { data: HomeData }) {
     navigator.clipboard?.writeText(url);
   }
 
+  const aiActive = !!(c as { ai_partner_active?: boolean }).ai_partner_active || isAiPartner;
+  const aiMode = (c as { ai_partner_mode?: string | null }).ai_partner_mode ?? null;
+
   return (
     <div className="animate-fade-in">
       <Header me={data.me} />
+
+      {state !== 5 && aiActive && !meDone ? (
+        <div className="mt-4">
+          <DailyAiCard commitmentId={c.id} show={true} />
+        </div>
+      ) : null}
+
+      {state !== 5 && !isAiPartner ? (
+        <div className="mt-4">
+          <AiBridgeBanner commitmentId={c.id} enabled={aiMode !== "primary"} />
+        </div>
+      ) : null}
 
       {state !== 5 && (
         <StreakDisplay

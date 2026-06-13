@@ -107,6 +107,7 @@ function useFlowData() {
         commitmentId: commitment.id,
         commitmentType: commitment.commitment_type,
         targetLabel: commitment.target_label,
+        aiActive: !!(commitment as { ai_partner_active?: boolean }).ai_partner_active,
         partner,
         partnerCheckinId,
         partnerDoneToday: !!partnerCheckinId,

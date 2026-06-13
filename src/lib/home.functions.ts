@@ -35,7 +35,7 @@ export const performCheckin = createServerFn({ method: "POST" })
     // Verify membership
     const { data: commitment, error: cErr } = await supabase
       .from("commitments")
-      .select("id, created_by, partner_id, status, commitment_type")
+      .select("id, created_by, partner_id, status, commitment_type, ai_partner_active")
       .eq("id", data.commitmentId)
       .maybeSingle();
     if (cErr) throw new Error(cErr.message);

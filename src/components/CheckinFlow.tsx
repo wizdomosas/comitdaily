@@ -228,6 +228,8 @@ export function CheckinFlow({
           partnerName={partnerName}
           partnerDone={data.partnerDoneToday}
           partnerCheckinId={data.partnerCheckinId}
+          aiActive={data.aiActive}
+          commitmentId={data.commitmentId}
           onReact={(type) => {
             if (data.partnerCheckinId) {
               reactMut.mutate({

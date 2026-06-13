@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { CheckinSheet } from "@/components/CheckinFlow";
+import { DailyAiCard, AiBridgeBanner } from "@/components/AiPartner";
 import { sendReaction } from "@/lib/home.functions";
 
 export const Route = createFileRoute("/_authenticated/home")({

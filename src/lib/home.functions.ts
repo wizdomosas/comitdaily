@@ -83,7 +83,10 @@ export const performCheckin = createServerFn({ method: "POST" })
     const userIds = new Set((todays ?? []).map((r) => r.user_id));
 
     const members = [commitment.created_by, commitment.partner_id].filter(Boolean) as string[];
-    const bothCheckedIn = members.length === 2 && members.every((id) => userIds.has(id));
+    // When AI partner is active (primary or bridge mode), single-user check-in advances streak.
+    const bothCheckedIn = commitment.ai_partner_active
+      ? userIds.has(userId)
+      : members.length === 2 && members.every((id) => userIds.has(id));
 
     if (bothCheckedIn) {
       const { data: streak } = await supabaseAdmin

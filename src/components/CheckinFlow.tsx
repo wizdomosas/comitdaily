@@ -62,7 +62,7 @@ function useFlowData() {
 
       const { data: commitment } = await supabase
         .from("commitments")
-        .select("id, commitment_type, target_label, created_by, partner_id, status")
+        .select("id, commitment_type, target_label, created_by, partner_id, status, ai_partner_active")
         .or(`created_by.eq.${user.id},partner_id.eq.${user.id}`)
         .eq("status", "active")
         .order("created_at", { ascending: false })

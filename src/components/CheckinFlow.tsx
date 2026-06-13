@@ -507,6 +507,13 @@ function CelebrateScreen({
         )}
       </div>
 
+      {aiActive ? (
+        <div className="mt-6">
+          <AiResponseBubble commitmentId={commitmentId} />
+        </div>
+      ) : null}
+
+
       <div className="mt-12 text-center">
         <button
           onClick={onClose}

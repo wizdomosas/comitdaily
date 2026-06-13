@@ -45,6 +45,7 @@ type FlowData = {
   commitmentId: string;
   commitmentType: string;
   targetLabel: string;
+  aiActive: boolean;
   partner: Profile | null;
   partnerCheckinId: string | null;
   partnerDoneToday: boolean;

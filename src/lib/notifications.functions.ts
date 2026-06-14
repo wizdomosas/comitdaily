@@ -58,7 +58,7 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
     };
     const { error } = await supabase
       .from("profiles")
-      .update({ notification_preferences: merged })
+      .update({ notification_preferences: merged as never })
       .eq("id", userId);
     if (error) throw new Error(error.message);
     return { ok: true as const, preferences: merged };

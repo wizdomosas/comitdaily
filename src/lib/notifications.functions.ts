@@ -13,7 +13,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { error } = await supabase
       .from("profiles")
-      .update({ push_subscription: data.subscription })
+      .update({ push_subscription: data.subscription as never })
       .eq("id", userId);
     if (error) throw new Error(error.message);
     return { ok: true as const };

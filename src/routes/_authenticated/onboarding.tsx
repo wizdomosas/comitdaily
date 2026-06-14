@@ -7,6 +7,8 @@ import {
   type Category,
   type CommitmentType,
 } from "@/lib/commitments";
+import { NotificationPermission } from "@/components/NotificationPermission";
+import { notificationPermission } from "@/lib/push";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
@@ -30,10 +32,17 @@ function OnboardingPage() {
   const [showMoment, setShowMoment] = useState(false);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [shareMessage, setShareMessage] = useState<string>("");
+  // Show the notification-permission gate first time we land on step 3.
+  const [showPermission, setShowPermission] = useState(false);
 
   function goNext() {
     if (step === 1 && category) setStep(2);
-    else if (step === 2 && type && target) setStep(3);
+    else if (step === 2 && type && target) {
+      // Decide whether to show the permission gate before the partner UI.
+      const perm = notificationPermission();
+      setShowPermission(perm === "default");
+      setStep(3);
+    }
   }
 
   function goBack() {

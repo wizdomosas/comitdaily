@@ -159,5 +159,41 @@ export const toggleReaction = createServerFn({ method: "POST" })
       reaction_type: data.reactionType,
     });
     if (error) throw new Error(error.message);
+
+    // Push notification to the check-in's owner
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { sendPushToUser } = await import("@/lib/push.server");
+      const { data: checkin } = await supabaseAdmin
+        .from("checkins")
+        .select("user_id")
+        .eq("id", data.checkinId)
+        .maybeSingle();
+      if (checkin && checkin.user_id !== userId) {
+        const { data: me } = await supabaseAdmin
+          .from("profiles")
+          .select("name")
+          .eq("id", userId)
+          .maybeSingle();
+        const myName = me?.name?.trim() || "Your partner";
+        const emoji =
+          data.reactionType === "heart"
+            ? "❤️"
+            : data.reactionType === "fire"
+              ? "🔥"
+              : data.reactionType === "clap"
+                ? "👏"
+                : "💪";
+        await sendPushToUser(checkin.user_id, "reactions", {
+          title: `${myName} reacted to your check-in`,
+          body: `${myName} sent you ${emoji}`,
+          url: "/feed",
+          tag: `reaction-${data.checkinId}-${userId}-${data.reactionType}`,
+        });
+      }
+    } catch (err) {
+      console.warn("[push] reaction notify failed", err);
+    }
+
     return { ok: true as const, removed: false };
   });

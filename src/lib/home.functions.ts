@@ -125,6 +125,54 @@ export const performCheckin = createServerFn({ method: "POST" })
         event_type: "streak_extended",
         message: `Streak extended to ${newCurrent} day${newCurrent === 1 ? "" : "s"}.`,
       });
+
+      // Push: milestone notification to both members
+      const MILESTONES = new Set([7, 14, 30, 60, 100]);
+      if (MILESTONES.has(newCurrent)) {
+        const { sendPushToUser } = await import("@/lib/push.server");
+        const { data: profs } = await supabaseAdmin
+          .from("profiles")
+          .select("id, name")
+          .in("id", members);
+        const nameById = new Map((profs ?? []).map((p) => [p.id, p.name]));
+        for (const uid of members) {
+          const partnerName =
+            nameById.get(uid === members[0] ? members[1] ?? "" : members[0]) ?? "Your partner";
+          await sendPushToUser(uid, "streak_milestone", {
+            title: `${newCurrent} days. Together.`,
+            body: `You and ${partnerName} have shown up ${newCurrent} days straight.`,
+            url: "/home",
+            tag: `milestone-${commitment.id}-${newCurrent}`,
+          });
+        }
+      }
+    }
+
+    // Push: notify the OTHER partner that this user checked in.
+    if (!commitment.ai_partner_active) {
+      const partnerId =
+        commitment.created_by === userId ? commitment.partner_id : commitment.created_by;
+      if (partnerId) {
+        const { sendPushToUser } = await import("@/lib/push.server");
+        const { data: me } = await supabaseAdmin
+          .from("profiles")
+          .select("name")
+          .eq("id", userId)
+          .maybeSingle();
+        const { data: streakRow } = await supabaseAdmin
+          .from("streaks")
+          .select("current_streak")
+          .eq("commitment_id", data.commitmentId)
+          .maybeSingle();
+        const myName = me?.name?.trim() || "Your partner";
+        const streakDays = streakRow?.current_streak ?? 0;
+        await sendPushToUser(partnerId, "partner_checkin", {
+          title: `${myName} showed up today.`,
+          body: `Don't leave them waiting. Your streak is at ${streakDays} day${streakDays === 1 ? "" : "s"}.`,
+          url: "/home",
+          tag: `partner-checkin-${today}`,
+        });
+      }
     }
 
     return { ok: true as const, alreadyDone: false, bothCheckedIn };

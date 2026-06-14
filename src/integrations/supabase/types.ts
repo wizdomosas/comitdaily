@@ -197,27 +197,60 @@ export type Database = {
           },
         ]
       }
+      notification_log: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
           created_at: string
           id: string
           name: string | null
+          notification_preferences: Json
           phone: string | null
+          push_subscription: Json | null
+          timezone: string | null
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
           id: string
           name?: string | null
+          notification_preferences?: Json
           phone?: string | null
+          push_subscription?: Json | null
+          timezone?: string | null
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
           id?: string
           name?: string | null
+          notification_preferences?: Json
           phone?: string | null
+          push_subscription?: Json | null
+          timezone?: string | null
         }
         Relationships: []
       }

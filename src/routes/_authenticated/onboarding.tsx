@@ -158,7 +158,10 @@ function OnboardingPage() {
             onBack={goBack}
           />
         )}
-        {step === 3 && type && target && (
+        {step === 3 && type && target && showPermission && (
+          <NotificationPermission onDone={() => setShowPermission(false)} />
+        )}
+        {step === 3 && type && target && !showPermission && (
           <PartnerStep
             commitmentLabel={type.label}
             target={target}

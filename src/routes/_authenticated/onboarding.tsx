@@ -72,6 +72,9 @@ function OnboardingPage() {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) throw new Error("Not signed in");
 
+      const browserTz =
+        (typeof Intl !== "undefined" && Intl.DateTimeFormat().resolvedOptions().timeZone) || "UTC";
+
       const payload = {
         category,
         commitment_type: type.id,
@@ -80,6 +83,7 @@ function OnboardingPage() {
         status: partner === "human" ? "pending_partner" : "active",
         partner_id: null as string | null,
         started_at: partner === "ai" ? new Date().toISOString() : null,
+        timezone: browserTz,
       };
 
       const { data, error } = await supabase

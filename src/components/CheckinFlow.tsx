@@ -103,6 +103,7 @@ function useFlowData() {
         .from("streaks")
         .select("current_streak, grace_days_used_this_month")
         .eq("commitment_id", commitment.id)
+        .is("ended_at", null)
         .maybeSingle();
 
       return {

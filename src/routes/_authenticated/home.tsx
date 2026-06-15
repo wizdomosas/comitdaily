@@ -108,11 +108,12 @@ function useHomeData() {
         .gte("date", since)
         .order("date", { ascending: false });
 
-      // Streak
+      // Streak (active row only — history rows have ended_at set)
       const { data: streak } = await supabase
         .from("streaks")
         .select("*")
         .eq("commitment_id", commitment.id)
+        .is("ended_at", null)
         .maybeSingle();
 
       // Monthly counts

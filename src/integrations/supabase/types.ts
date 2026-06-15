@@ -151,6 +151,7 @@ export type Database = {
           started_at: string | null
           status: string
           target_label: string
+          timezone: string
         }
         Insert: {
           ai_partner_active?: boolean
@@ -165,6 +166,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           target_label: string
+          timezone?: string
         }
         Update: {
           ai_partner_active?: boolean
@@ -179,6 +181,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           target_label?: string
+          timezone?: string
         }
         Relationships: [
           {
@@ -297,32 +300,44 @@ export type Database = {
         Row: {
           commitment_id: string
           current_streak: number
+          ended_at: string | null
           grace_days_used_this_month: number
+          grace_month: string | null
           id: string
+          last_evaluated_date: string | null
           last_updated: string | null
           longest_streak: number
+          started_at: string | null
         }
         Insert: {
           commitment_id: string
           current_streak?: number
+          ended_at?: string | null
           grace_days_used_this_month?: number
+          grace_month?: string | null
           id?: string
+          last_evaluated_date?: string | null
           last_updated?: string | null
           longest_streak?: number
+          started_at?: string | null
         }
         Update: {
           commitment_id?: string
           current_streak?: number
+          ended_at?: string | null
           grace_days_used_this_month?: number
+          grace_month?: string | null
           id?: string
+          last_evaluated_date?: string | null
           last_updated?: string | null
           longest_streak?: number
+          started_at?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "streaks_commitment_id_fkey"
             columns: ["commitment_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "commitments"
             referencedColumns: ["id"]
           },

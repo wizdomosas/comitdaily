@@ -26,6 +26,8 @@ export type NotificationKind =
   | "partner_checkin"
   | "daily_reminder"
   | "streak_milestone"
+  | "streak_broke"
+  | "grace_used"
   | "partner_inactive"
   | "reactions";
 

@@ -8,34 +8,18 @@ const reactionSchema = z.object({
   reactionType: z.enum(["heart", "fire", "clap", "muscle"]),
 });
 
-function todayLocal(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function yesterdayLocal(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 export const performCheckin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => checkinSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const today = todayLocal();
 
-    // Verify membership
+    // Verify membership + load timezone-aware fields
     const { data: commitment, error: cErr } = await supabase
       .from("commitments")
-      .select("id, created_by, partner_id, status, commitment_type, ai_partner_active")
+      .select(
+        "id, created_by, partner_id, status, commitment_type, ai_partner_active, timezone",
+      )
       .eq("id", data.commitmentId)
       .maybeSingle();
     if (cErr) throw new Error(cErr.message);
@@ -44,6 +28,10 @@ export const performCheckin = createServerFn({ method: "POST" })
     if (commitment.created_by !== userId && commitment.partner_id !== userId) {
       throw new Error("Not a member of this commitment");
     }
+
+    const { localDateInTz, recordBothCompleted } = await import("@/lib/streak.server");
+    const tz = (commitment as { timezone?: string }).timezone || "UTC";
+    const today = localDateInTz(new Date(), tz);
 
     // Already checked in?
     const { data: existing } = await supabase
@@ -71,64 +59,37 @@ export const performCheckin = createServerFn({ method: "POST" })
       message: "Checked in for today.",
     });
 
-    // Streak update — use admin to upsert
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Find today's checkins for both members
+    // Determine if BOTH partners have now completed today.
     const { data: todays } = await supabaseAdmin
       .from("checkins")
       .select("user_id")
       .eq("commitment_id", data.commitmentId)
       .eq("date", today);
-    const userIds = new Set((todays ?? []).map((r) => r.user_id));
+    const checkedIds = new Set((todays ?? []).map((r) => r.user_id));
 
     const members = [commitment.created_by, commitment.partner_id].filter(Boolean) as string[];
-    // When AI partner is active (primary or bridge mode), single-user check-in advances streak.
-    const bothCheckedIn = commitment.ai_partner_active
-      ? userIds.has(userId)
-      : members.length === 2 && members.every((id) => userIds.has(id));
+    const aiActive = !!commitment.ai_partner_active;
+    const bothCheckedIn = aiActive
+      ? checkedIds.has(userId)
+      : members.length === 2 && members.every((id) => checkedIds.has(id));
 
+    let newCurrentStreak = 0;
     if (bothCheckedIn) {
-      const { data: streak } = await supabaseAdmin
-        .from("streaks")
-        .select("id, current_streak, longest_streak, last_updated")
-        .eq("commitment_id", data.commitmentId)
-        .maybeSingle();
-
-      const yest = yesterdayLocal();
-      const continued = streak?.last_updated === yest;
-      const newCurrent = (continued ? streak.current_streak : 0) + 1;
-      const longest = Math.max(streak?.longest_streak ?? 0, newCurrent);
-
-      if (streak) {
-        await supabaseAdmin
-          .from("streaks")
-          .update({
-            current_streak: newCurrent,
-            longest_streak: longest,
-            last_updated: today,
-          })
-          .eq("id", streak.id);
-      } else {
-        await supabaseAdmin.from("streaks").insert({
-          commitment_id: data.commitmentId,
-          current_streak: newCurrent,
-          longest_streak: longest,
-          last_updated: today,
-          grace_days_used_this_month: 0,
-        });
-      }
+      const result = await recordBothCompleted(supabaseAdmin, data.commitmentId, today);
+      newCurrentStreak = result.current;
 
       await supabaseAdmin.from("activity_feed").insert({
         commitment_id: data.commitmentId,
         user_id: userId,
         event_type: "streak_extended",
-        message: `Streak extended to ${newCurrent} day${newCurrent === 1 ? "" : "s"}.`,
+        message: `Streak extended to ${result.current} day${result.current === 1 ? "" : "s"}.`,
       });
 
-      // Push: milestone notification to both members
+      // Milestone push to both members
       const MILESTONES = new Set([7, 14, 30, 60, 100]);
-      if (MILESTONES.has(newCurrent)) {
+      if (MILESTONES.has(result.current)) {
         const { sendPushToUser } = await import("@/lib/push.server");
         const { data: profs } = await supabaseAdmin
           .from("profiles")
@@ -139,17 +100,17 @@ export const performCheckin = createServerFn({ method: "POST" })
           const partnerName =
             nameById.get(uid === members[0] ? members[1] ?? "" : members[0]) ?? "Your partner";
           await sendPushToUser(uid, "streak_milestone", {
-            title: `${newCurrent} days. Together.`,
-            body: `You and ${partnerName} have shown up ${newCurrent} days straight.`,
+            title: `${result.current} days. Together.`,
+            body: `You and ${partnerName} have shown up ${result.current} days straight.`,
             url: "/home",
-            tag: `milestone-${commitment.id}-${newCurrent}`,
+            tag: `milestone-${commitment.id}-${result.current}`,
           });
         }
       }
     }
 
     // Push: notify the OTHER partner that this user checked in.
-    if (!commitment.ai_partner_active) {
+    if (!aiActive) {
       const partnerId =
         commitment.created_by === userId ? commitment.partner_id : commitment.created_by;
       if (partnerId) {
@@ -163,6 +124,7 @@ export const performCheckin = createServerFn({ method: "POST" })
           .from("streaks")
           .select("current_streak")
           .eq("commitment_id", data.commitmentId)
+          .is("ended_at", null)
           .maybeSingle();
         const myName = me?.name?.trim() || "Your partner";
         const streakDays = streakRow?.current_streak ?? 0;
@@ -175,7 +137,12 @@ export const performCheckin = createServerFn({ method: "POST" })
       }
     }
 
-    return { ok: true as const, alreadyDone: false, bothCheckedIn };
+    return {
+      ok: true as const,
+      alreadyDone: false,
+      bothCheckedIn,
+      currentStreak: newCurrentStreak,
+    };
   });
 
 export const sendReaction = createServerFn({ method: "POST" })
@@ -192,6 +159,12 @@ export const sendReaction = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/**
+ * "Skip today" UX action. The authoritative streak evaluation runs at
+ * midnight (local) via the streak-rollover cron — this server function
+ * only surfaces current state to the UI so the user immediately sees
+ * the consequence of skipping. No streak mutation happens here.
+ */
 export const missedCheckin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => checkinSchema.parse(data))
@@ -210,65 +183,22 @@ export const missedCheckin = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
     const { data: streak } = await supabaseAdmin
       .from("streaks")
-      .select("id, current_streak, longest_streak, grace_days_used_this_month, last_updated")
+      .select("current_streak, grace_days_used_this_month")
       .eq("commitment_id", data.commitmentId)
+      .is("ended_at", null)
       .maybeSingle();
 
     const used = streak?.grace_days_used_this_month ?? 0;
     const current = streak?.current_streak ?? 0;
-    const today = todayLocal();
-
-    if (used < 2) {
-      if (streak) {
-        await supabaseAdmin
-          .from("streaks")
-          .update({ grace_days_used_this_month: used + 1 })
-          .eq("id", streak.id);
-      } else {
-        await supabaseAdmin.from("streaks").insert({
-          commitment_id: data.commitmentId,
-          current_streak: 0,
-          longest_streak: 0,
-          grace_days_used_this_month: 1,
-          last_updated: today,
-        });
-      }
-      await supabaseAdmin.from("activity_feed").insert({
-        commitment_id: data.commitmentId,
-        user_id: userId,
-        event_type: "grace_day_used",
-        message: "Grace day used. Streak protected.",
-      });
-      return {
-        ok: true as const,
-        graceUsed: true,
-        graceRemaining: Math.max(0, 2 - (used + 1)),
-        currentStreak: current,
-        previousStreak: current,
-      };
-    }
-
-    if (streak) {
-      await supabaseAdmin
-        .from("streaks")
-        .update({ current_streak: 0, last_updated: today })
-        .eq("id", streak.id);
-    }
-    await supabaseAdmin.from("activity_feed").insert({
-      commitment_id: data.commitmentId,
-      user_id: userId,
-      event_type: "streak_broke",
-      message: `Streak ended at ${current} day${current === 1 ? "" : "s"}.`,
-    });
+    const graceAvailable = used < 2;
 
     return {
       ok: true as const,
-      graceUsed: false,
-      graceRemaining: 0,
-      currentStreak: 0,
+      graceUsed: graceAvailable,
+      graceRemaining: Math.max(0, 2 - used - (graceAvailable ? 1 : 0)),
+      currentStreak: current,
       previousStreak: current,
     };
   });

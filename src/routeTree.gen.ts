@@ -18,6 +18,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
 import { Route as AuthenticatedCheckinRouteImport } from './routes/_authenticated/checkin'
+import { Route as ApiPublicHooksStreakRolloverRouteImport } from './routes/api/public/hooks/streak-rollover'
 import { Route as ApiPublicHooksDailyReminderRouteImport } from './routes/api/public/hooks/daily-reminder'
 
 const AuthRoute = AuthRouteImport.update({
@@ -64,6 +65,12 @@ const AuthenticatedCheckinRoute = AuthenticatedCheckinRouteImport.update({
   path: '/checkin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicHooksStreakRolloverRoute =
+  ApiPublicHooksStreakRolloverRouteImport.update({
+    id: '/api/public/hooks/streak-rollover',
+    path: '/api/public/hooks/streak-rollover',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksDailyReminderRoute =
   ApiPublicHooksDailyReminderRouteImport.update({
     id: '/api/public/hooks/daily-reminder',
@@ -81,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/streak-rollover': typeof ApiPublicHooksStreakRolloverRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,6 +100,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/streak-rollover': typeof ApiPublicHooksStreakRolloverRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,6 +114,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/invite/$token': typeof InviteTokenRoute
   '/api/public/hooks/daily-reminder': typeof ApiPublicHooksDailyReminderRoute
+  '/api/public/hooks/streak-rollover': typeof ApiPublicHooksStreakRolloverRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/invite/$token'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/streak-rollover'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/invite/$token'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/streak-rollover'
   id:
     | '__root__'
     | '/'
@@ -141,6 +153,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/invite/$token'
     | '/api/public/hooks/daily-reminder'
+    | '/api/public/hooks/streak-rollover'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -149,6 +162,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiPublicHooksDailyReminderRoute: typeof ApiPublicHooksDailyReminderRoute
+  ApiPublicHooksStreakRolloverRoute: typeof ApiPublicHooksStreakRolloverRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -216,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCheckinRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/hooks/streak-rollover': {
+      id: '/api/public/hooks/streak-rollover'
+      path: '/api/public/hooks/streak-rollover'
+      fullPath: '/api/public/hooks/streak-rollover'
+      preLoaderRoute: typeof ApiPublicHooksStreakRolloverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/daily-reminder': {
       id: '/api/public/hooks/daily-reminder'
       path: '/api/public/hooks/daily-reminder'
@@ -251,6 +272,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiPublicHooksDailyReminderRoute: ApiPublicHooksDailyReminderRoute,
+  ApiPublicHooksStreakRolloverRoute: ApiPublicHooksStreakRolloverRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

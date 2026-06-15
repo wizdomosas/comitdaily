@@ -102,6 +102,7 @@ async function loadContext(
     .from("streaks")
     .select("current_streak")
     .eq("commitment_id", commitmentId)
+    .is("ended_at", null)
     .maybeSingle();
 
   const dates = last7Dates();

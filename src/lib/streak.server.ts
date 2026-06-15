@@ -30,8 +30,7 @@ export function monthKey(yyyyMmDd: string): string {
   return yyyyMmDd.slice(0, 7); // YYYY-MM
 }
 
-type Supa = Awaited<ReturnType<typeof import("@/integrations/supabase/client.server").getAdmin>>;
-// fallback type: use any to avoid coupling
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminClient = any;
 
 interface StreakRow {

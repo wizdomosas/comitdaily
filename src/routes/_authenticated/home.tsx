@@ -382,7 +382,7 @@ function StreakDisplay({
   return (
     <section className="mt-6 text-center">
       <p
-        className={`text-foreground tabular-nums leading-none ${celebrate ? "animate-pulse" : ""}`}
+        className={`text-foreground tabular-nums leading-none ${celebrate ? "streak-pulse" : ""}`}
         style={{ fontSize: 80, fontWeight: 800, letterSpacing: "-0.04em" }}
       >
         {streak}

@@ -162,8 +162,21 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function LoadingState() {
   return (
-    <div className="flex justify-center items-center pt-32">
-      <div className="h-8 w-8 rounded-full border-2 border-border border-t-accent animate-spin" />
+    <div className="pt-4 animate-fade-in">
+      <div className="flex items-center justify-between py-2">
+        <div className="skeleton h-5 w-20" />
+        <div className="skeleton h-9 w-9 rounded-full" />
+      </div>
+      <div className="mt-10 flex flex-col items-center gap-4">
+        <div className="skeleton h-20 w-32" />
+        <div className="skeleton h-4 w-24" />
+        <div className="mt-4 flex gap-6">
+          <div className="skeleton h-11 w-11 rounded-full" />
+          <div className="skeleton h-11 w-11 rounded-full" />
+        </div>
+      </div>
+      <div className="mt-10 skeleton h-40 w-full rounded-[16px]" />
+      <div className="mt-8 skeleton h-20 w-full rounded-[16px]" />
     </div>
   );
 }
@@ -382,7 +395,7 @@ function StreakDisplay({
   return (
     <section className="mt-6 text-center">
       <p
-        className={`text-foreground tabular-nums leading-none ${celebrate ? "animate-pulse" : ""}`}
+        className={`text-foreground tabular-nums leading-none ${celebrate ? "streak-pulse" : ""}`}
         style={{ fontSize: 80, fontWeight: 800, letterSpacing: "-0.04em" }}
       >
         {streak}

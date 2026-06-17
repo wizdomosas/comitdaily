@@ -19,7 +19,7 @@ export function BottomNav() {
             <Link
               key={t.to}
               to={t.to as "/home"}
-              className="flex flex-col items-center justify-center gap-1 py-2 transition"
+              className="flex flex-col items-center justify-center gap-1 py-2 min-h-[48px] min-w-[48px] transition"
             >
               <TabIcon name={t.icon} active={active} />
               <span

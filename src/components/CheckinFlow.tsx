@@ -144,14 +144,33 @@ export function CheckinFlow({
   const [graceLeft, setGraceLeft] = useState<number>(2);
 
   const checkInMut = useMutation({
-    mutationFn: checkInFn,
+    mutationFn: async (args: { data: { commitmentId: string } }) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const { queueCheckin } = await import("@/lib/offline-queue");
+        queueCheckin(args.data.commitmentId);
+        return { ok: true as const, queued: true as const, bothCheckedIn: false };
+      }
+      try {
+        return await checkInFn(args);
+      } catch (err) {
+        // Network failure: queue for retry when back online
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const { queueCheckin } = await import("@/lib/offline-queue");
+          queueCheckin(args.data.commitmentId);
+          return { ok: true as const, queued: true as const, bothCheckedIn: false };
+        }
+        throw err;
+      }
+    },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["home"] });
       qc.invalidateQueries({ queryKey: ["checkin-flow"] });
       const before = data?.currentStreak ?? 0;
-      const bumped = !!res?.bothCheckedIn;
+      const bumped = !!(res && "bothCheckedIn" in res && res.bothCheckedIn);
       setStreakBumped(bumped);
       setResultStreak(bumped ? before + 1 : before);
+      // Mark first check-in for install prompt eligibility
+      import("@/components/InstallPrompt").then((m) => m.markFirstCheckin()).catch(() => {});
       setStep("celebrate");
     },
   });

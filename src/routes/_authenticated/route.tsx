@@ -1,7 +1,9 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ensureServiceWorker, captureTimezone, notificationPermission } from "@/lib/push";
+import { ensureServiceWorker, captureTimezone, notificationPermission, pushSupported } from "@/lib/push";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { InstallPrompt } from "@/components/InstallPrompt";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -15,9 +17,20 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   useEffect(() => {
-    // Always keep timezone fresh + ensure SW is registered if permission was granted.
     captureTimezone();
-    if (notificationPermission() === "granted") ensureServiceWorker();
+    // Register SW for push if granted, otherwise still register for offline caching.
+    if (pushSupported()) {
+      if (notificationPermission() === "granted") ensureServiceWorker();
+      else if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+    }
   }, []);
-  return <Outlet />;
+  return (
+    <>
+      <OfflineBanner />
+      <Outlet />
+      <InstallPrompt />
+    </>
+  );
 }

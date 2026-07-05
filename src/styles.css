@@ -101,6 +101,18 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Prevent pull-to-refresh + horizontal rubber band on main screens */
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Prevent text selection on UI chrome; long text still selectable via <p>, <article>, inputs */
+  button, a, nav, header, [role="button"], .no-select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, [contenteditable="true"], p, article, h1, h2, h3 {
+    -webkit-user-select: text;
+    user-select: text;
   }
   h1, h2, h3 {
     font-family: var(--font-display);
